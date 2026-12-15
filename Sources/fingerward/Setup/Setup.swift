@@ -377,7 +377,11 @@ final class StatusMenu: NSObject {
 
     override init() {
         super.init()
-        item.button?.image = NSImage(systemSymbolName: "touchid", accessibilityDescription: "Fingerward")
+        // A 16 pt y peso medio la huella se distingue; con el tamaño por defecto sus líneas se emborronan.
+        let icon = NSImage(systemSymbolName: "touchid", accessibilityDescription: "Fingerward")?
+            .withSymbolConfiguration(.init(pointSize: 16, weight: .medium))
+        icon?.isTemplate = true // blanco o negro según la barra
+        item.button?.image = icon
         let menu = NSMenu()
         for (title, action) in [(t("Set Up Fingerward…"), #selector(setUp)), (t("Lock Now"), #selector(lockNow))] {
             menu.addItem(withTitle: title, action: action, keyEquivalent: "").target = self
