@@ -482,8 +482,7 @@ final class SetupWindow: NSObject, NSWindowDelegate {
         if current == nil { current = SetupWindow() }
         current?.model.tab = tab
         current?.model.refresh() // también si la ventana se abre sin recibir el foco
-        NSApp.activate(ignoringOtherApps: true)
-        current?.window.makeKeyAndOrderFront(nil)
+        if let window = current?.window { bringToFront(window) }
     }
 
     private override init() {

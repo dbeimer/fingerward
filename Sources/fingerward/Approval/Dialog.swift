@@ -265,6 +265,14 @@ private struct TouchIDView: NSViewRepresentable {
 
 // MARK: - Ventana
 
+/// Desde macOS 14 la activación es cooperativa: una app en segundo plano puede no recibir el foco
+/// aunque lo pida. Se pide igual y la ventana se pone delante de todas, tenga o no el foco.
+func bringToFront(_ window: NSWindow) {
+    if #available(macOS 14, *) { NSApp.activate() } else { NSApp.activate(ignoringOtherApps: true) }
+    window.makeKeyAndOrderFront(nil)
+    window.orderFrontRegardless()
+}
+
 final class ApprovalWindow: NSObject, NSWindowDelegate {
     private static var current: ApprovalWindow?
     private static let timeout: TimeInterval = 120
@@ -311,9 +319,8 @@ final class ApprovalWindow: NSObject, NSWindowDelegate {
     }
 
     private func show() {
-        NSApp.activate(ignoringOtherApps: true)
         panel.center()
-        panel.makeKeyAndOrderFront(nil)
+        bringToFront(panel)
         timer = Timer.scheduledTimer(withTimeInterval: Self.timeout, repeats: false) { [weak self] _ in self?.finish(false) }
         if !model.locked {
             // Tras el primer layout, para que el sensor ya esté en la ventana.
@@ -331,11 +338,14 @@ final class ApprovalWindow: NSObject, NSWindowDelegate {
             DispatchQueue.main.async {
                 if self.finished || self.model.locked || context !== self.model.context { return }
                 guard ok else {
-                    log("Touch ID sin aprobación: \(error?.localizedDescription ?? "?")")
-                    // macOS cancela Touch ID cuando otra app toma el foco. No es un rechazo:
-                    // se retoma al volver a la ventana.
-                    if (error as? LAError)?.code == .systemCancel { return self.pauseTouchID() }
-                    return self.finish(false)
+                    let code = (error as? LAError)?.code
+                    log("Touch ID sin aprobación (\(code.map { "\($0.rawValue)" } ?? "?")): \(error?.localizedDescription ?? "?")")
+                    // Solo es rechazo lo que hace la persona: cancelar o fallar la huella. Lo demás
+                    // (la ventana sin foco, el sistema, otra autenticación) pausa y se retoma al volver a ella.
+                    switch code {
+                    case .userCancel?, .authenticationFailed?: return self.finish(false)
+                    default: return self.pauseTouchID()
+                    }
                 }
                 guard self.model.touchIDUnlock else { return self.finish(true) }
                 do {
