@@ -1,4 +1,5 @@
-// Configuración: cada paso se comprueba al abrir la ventana y se arregla con un botón.
+// Configuración: cada paso se comprueba al abrir la ventana. Los pendientes muestran el texto exacto
+// para copiarlo, y los que editan archivos lo hacen también con un botón, como en 1Password.
 // Se abre sola mientras ssh no use Fingerward, y siempre desde el icono de la barra de menú.
 import AppKit
 import SwiftUI
@@ -14,6 +15,9 @@ private func socket(home homeWord: String) -> String {
 var sshBlock: String { "Host *\n  IdentityAgent \"\(socket(home: "~"))\"" }
 var shellLine: String { "export SSH_AUTH_SOCK=\"\(socket(home: "$HOME"))\"" }
 
+/// El bloque tal como queda en el archivo, que es también lo que se muestra para copiar.
+func marked(_ block: String) -> String { "\(begin)\n\(block)\n\(end)" }
+
 /// Añade `block` entre marcadores, una sola vez, guardando antes una copia del archivo.
 /// `atTop`: en ~/.ssh/config gana el primer valor, así que el bloque va al principio.
 func addBlock(_ block: String, to path: String, atTop: Bool) throws {
@@ -23,7 +27,7 @@ func addBlock(_ block: String, to path: String, atTop: Bool) throws {
     if !current.isEmpty { try current.write(toFile: path + ".fingerward-backup", atomically: true, encoding: .utf8) }
     try FileManager.default.createDirectory(atPath: (path as NSString).deletingLastPathComponent,
                                             withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-    let marked = "\(begin)\n\(block)\n\(end)\n"
+    let marked = marked(block) + "\n"
     let text = atTop ? marked + (current.isEmpty ? "" : "\n" + current)
                      : current + (current.isEmpty || current.hasSuffix("\n") ? "" : "\n") + "\n" + marked
     // No atómico: si el archivo es un enlace (dotfiles), se escribe el destino y el enlace sigue.
@@ -72,6 +76,15 @@ func gitSigningKey(_ keys: [VaultKey]) -> VaultKey? {
     guard gitConfig("gpg.format") == "ssh", gitConfig("commit.gpgsign") == "true" else { return nil }
     let configured = gitConfig("user.signingkey")
     return keys.first { configured == "key::" + publicKeyLine($0) }
+}
+
+/// Los mismos comandos que ejecuta `setGitSigningKey`, para copiarlos.
+func gitCommands(_ key: VaultKey) -> String {
+    """
+    git config --global gpg.format ssh
+    git config --global user.signingkey "key::\(publicKeyLine(key))"
+    git config --global commit.gpgsign true
+    """
 }
 
 func setGitSigningKey(_ key: VaultKey) {
@@ -129,52 +142,68 @@ final class SetupModel: ObservableObject {
     }
 }
 
-private func copy(_ text: String) {
-    NSPasteboard.general.clearContents()
-    NSPasteboard.general.setString(text, forType: .string)
-}
-
 struct SetupView: View {
     @ObservedObject var model: SetupModel
     let close: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 0) {
             Text(t("Set up Fingerward")).font(.system(size: 17, weight: .semibold))
+            Text(t("Fingerward checks each step again whenever you come back to this window."))
+                .font(.system(size: 12)).foregroundStyle(.secondary)
+                .padding(.top, 4).padding(.bottom, 12)
             bwStep
-            Step(done: model.ssh, title: t("SSH uses Fingerward"),
-                 detail: model.ssh ? "~/.ssh/config" : t("Adds IdentityAgent to ~/.ssh/config. A backup is kept.")) {
-                Button(t("Fix")) { model.fix { try addBlock(sshBlock, to: sshConfigPath, atTop: true) } }
+            Divider()
+            Step(done: model.ssh, title: t("SSH uses Fingerward"), detail: "~/.ssh/config") {
+                Text(t("Add this at the top of %@:", "~/.ssh/config"))
+                CodeBlock(code: marked(sshBlock))
+                EditButton(note: t("A backup of the file is kept.")) {
+                    model.fix { try addBlock(sshBlock, to: sshConfigPath, atTop: true) }
+                }
             }
+            Divider()
             shellStep
+            Divider()
             gitStep
             if model.bitwardenAgent {
-                Step(done: false, warning: true, title: t("Bitwarden's SSH agent is on"),
-                     detail: t("Turn it off in Bitwarden → Settings → SSH agent, so nothing signs without Fingerward.")) {}
+                Divider()
+                Step(done: false, warning: true, title: t("Bitwarden's SSH agent is on"), detail: "") {
+                    Text(t("Turn it off in Bitwarden → Settings → SSH agent, so nothing signs without Fingerward."))
+                }
             }
-            if let error = model.error { Text(error).font(.system(size: 11)).foregroundStyle(.red) }
+            if let error = model.error {
+                Label(error, systemImage: "xmark.octagon.fill")
+                    .font(.system(size: 11)).foregroundStyle(.red).padding(.top, 8)
+            }
             HStack {
                 Spacer()
                 Button(t("Done"), action: close).keyboardShortcut(.defaultAction)
             }
+            .padding(.top, 16)
         }
         .padding(24)
-        .frame(width: 520)
+        .frame(width: 540)
         .background(VibrancyBackground().ignoresSafeArea())
+        .animation(.easeInOut(duration: 0.2), value: model.ssh)
+        .animation(.easeInOut(duration: 0.2), value: model.shell)
+        .animation(.easeInOut(duration: 0.2), value: model.signingKey?.name)
     }
 
     @ViewBuilder private var bwStep: some View {
         switch model.bw {
         case .none:
-            Step(done: false, title: "Bitwarden CLI", detail: "…") {}
+            Step(done: false, title: "Bitwarden CLI", detail: "") {
+                ProgressView().controlSize(.small)
+            }
         case .some(.none):
-            let command = "brew install bitwarden-cli"
-            Step(done: false, title: "Bitwarden CLI", detail: t("Install it in Terminal: %@", command)) {
-                Button(t("Copy")) { copy(command) }
+            Step(done: false, title: "Bitwarden CLI", detail: "") {
+                Text(t("Fingerward reads your keys through it. Install it and log in, in Terminal:"))
+                CodeBlock(code: "brew install bitwarden-cli\nbw login")
             }
         case .some(.some(let account)) where account.isEmpty:
-            Step(done: false, title: "Bitwarden CLI", detail: t("Log in in Terminal: %@", "bw login")) {
-                Button(t("Copy")) { copy("bw login") }
+            Step(done: false, title: "Bitwarden CLI", detail: "") {
+                Text(t("Log in to Bitwarden in Terminal:"))
+                CodeBlock(code: "bw login")
             }
         case .some(.some(let account)):
             Step(done: true, title: "Bitwarden CLI", detail: t("Logged in as %@", account)) {}
@@ -182,16 +211,20 @@ struct SetupView: View {
     }
 
     @ViewBuilder private var shellStep: some View {
+        let title = t("Terminal and signed commits")
         if let profile = shellProfile {
             let name = "~/" + (profile as NSString).lastPathComponent
-            Step(done: model.shell, title: t("Terminal and signed commits"),
-                 detail: model.shell ? name : t("Adds SSH_AUTH_SOCK to %@. Open a new terminal afterwards.", name)) {
-                Button(t("Fix")) { model.fix { try addBlock(shellLine, to: profile, atTop: false) } }
+            Step(done: model.shell, title: title, detail: name) {
+                Text(t("Add this to %@, then open a new terminal:", name))
+                CodeBlock(code: marked(shellLine))
+                EditButton(note: t("A backup of the file is kept.")) {
+                    model.fix { try addBlock(shellLine, to: profile, atTop: false) }
+                }
             }
         } else {
-            Step(done: false, title: t("Terminal and signed commits"),
-                 detail: t("Add this line to your shell profile: %@", shellLine)) {
-                Button(t("Copy")) { copy(shellLine) }
+            Step(done: false, title: title, detail: "") {
+                Text(t("Add this to your shell profile, then open a new terminal:"))
+                CodeBlock(code: shellLine)
             }
         }
     }
@@ -201,43 +234,107 @@ struct SetupView: View {
         if let key = model.signingKey {
             Step(done: true, title: title, detail: t("Signing with %@", key.name)) {}
         } else if model.keys.isEmpty {
-            Step(done: false, title: title,
-                 detail: t("Your keys appear after the first unlock. Run %@ in Terminal.", "ssh -T git@github.com")) {}
+            Step(done: false, title: title, detail: "") {
+                Text(t("Your keys appear here after the first unlock. To unlock, run in Terminal:"))
+                CodeBlock(code: "ssh -T git@github.com")
+            }
         } else {
-            Step(done: false, title: title, detail: t("Choose the key git signs with.")) {
-                Picker("", selection: $model.chosenKey) {
+            let key = model.keys[min(model.chosenKey, model.keys.count - 1)]
+            Step(done: false, title: title, detail: "") {
+                Picker(t("Key:"), selection: $model.chosenKey) {
                     ForEach(model.keys.indices, id: \.self) { Text(model.keys[$0].name).tag($0) }
                 }
-                .labelsHidden()
-                .frame(width: 140)
-                Button(t("Fix")) {
-                    model.fix { setGitSigningKey(model.keys[min(model.chosenKey, model.keys.count - 1)]) }
+                .fixedSize()
+                CodeBlock(code: gitCommands(key))
+                EditButton(note: t("Changes your global git configuration.")) {
+                    model.fix { setGitSigningKey(key) }
                 }
             }
         }
     }
 }
 
-private struct Step<Fix: View>: View {
+/// Un paso: icono de estado, título y, si falta hacerlo, las instrucciones debajo.
+private struct Step<Content: View>: View {
     let done: Bool
     var warning = false
     let title: String
     let detail: String
-    @ViewBuilder let fix: () -> Fix
+    @ViewBuilder let content: () -> Content
 
     var body: some View {
-        HStack(alignment: .center, spacing: 12) {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
             Image(systemName: done ? "checkmark.circle.fill" : warning ? "exclamationmark.triangle.fill" : "circle.dashed")
-                .font(.system(size: 18))
+                .font(.system(size: 16))
                 .foregroundStyle(done ? .green : warning ? .orange : .secondary)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.system(size: 13, weight: .medium))
-                Text(detail).font(.system(size: 11)).foregroundStyle(.secondary)
-                    .textSelection(.enabled)
-                    .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(title).font(.system(size: 13, weight: .semibold))
+                    Spacer()
+                    if done { Text(detail).font(.system(size: 11)).foregroundStyle(.secondary) }
+                }
+                if !done {
+                    VStack(alignment: .leading, spacing: 8, content: content)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
-            Spacer(minLength: 8)
-            if !done { fix() }
+        }
+        .padding(.vertical, 12)
+    }
+}
+
+/// Texto para pegar: monoespaciado, seleccionable, con desplazamiento lateral y botón de copiar.
+private struct CodeBlock: View {
+    let code: String
+    @State private var copied = false
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 0) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                Text(code)
+                    .font(.system(size: 11.5, design: .monospaced))
+                    .foregroundStyle(.primary)
+                    .textSelection(.enabled)
+                    .fixedSize()
+                    .padding(.vertical, 10)
+                    .padding(.leading, 12)
+                    .padding(.trailing, 8)
+            }
+            Button {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(code, forType: .string)
+                copied = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copied = false }
+            } label: {
+                Label(copied ? t("Copied") : t("Copy"), systemImage: copied ? "checkmark" : "doc.on.doc")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(copied ? Color.green : Color.secondary)
+                    .padding(.horizontal, 8).padding(.vertical, 4)
+                    .background(Capsule().fill(Color.primary.opacity(0.07)))
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .help(t("Copy"))
+            .padding(6)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 8).fill(Color.primary.opacity(0.05)))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.primary.opacity(0.1)))
+    }
+}
+
+/// "Editar automáticamente", con una nota a la izquierda sobre lo que toca.
+private struct EditButton: View {
+    let note: String
+    let action: () -> Void
+
+    var body: some View {
+        HStack {
+            Text(note).font(.system(size: 11)).foregroundStyle(.tertiary)
+            Spacer()
+            Button(t("Edit Automatically"), action: action).buttonStyle(.borderedProminent)
         }
     }
 }
