@@ -6,6 +6,11 @@ Fingerward is an SSH agent. It loads your SSH keys from Bitwarden with the `bw` 
 in memory, and asks for your fingerprint in a native window before every signature: `git push`,
 `ssh`, or a signed `git commit`.
 
+<p align="center">
+  <img src="docs/touch-id.png" width="400" alt="Fingerward asking for Touch ID before an app can use an SSH key">
+  <img src="docs/touch-id-details.png" width="400" alt="The same window expanded, showing the command, folder, server and process chain">
+</p>
+
 ```
 git / ssh ─► ~/.ssh/fingerward.sock ─► approval window + Touch ID ─► signs with the key in memory
                                          │
