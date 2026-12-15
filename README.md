@@ -17,8 +17,10 @@ for your fingerprint in a native window before every signature: `git push`, `ssh
    ```bash
    brew install bitwarden-cli && bw login
    ```
-2. Download `fingerward-<version>.pkg` from the [latest release](https://github.com/dbeimer/fingerward/releases/latest)
-   and open it. The installer is signed and notarized, and starts the agent right away.
+2. Download the installer from the latest release and open it. It is signed and notarized, and
+   starts the agent right away.
+
+   [![Download fingerward.pkg](https://img.shields.io/github/v/release/dbeimer/fingerward?label=Download%20fingerward.pkg&style=for-the-badge)](https://github.com/dbeimer/fingerward/releases/latest)
 3. Point SSH and git at the agent:
    ```
    # ~/.ssh/config
