@@ -1,10 +1,11 @@
 # Fingerward
 
-Touch ID approval for the SSH keys in your Bitwarden vault, on macOS.
+A Bitwarden SSH agent for macOS with Touch ID approval, like the 1Password SSH agent but for your
+Bitwarden vault.
 
-Fingerward is an SSH agent. It loads your keys from Bitwarden, keeps them only in memory, and asks
-for your fingerprint in a native window before every signature: `git push`, `ssh`, or a signed
-`git commit`.
+Fingerward loads your SSH keys from Bitwarden, keeps them only in memory, and asks for your
+fingerprint in a native window before every signature: `git push`, `ssh`, or a signed `git commit`.
+No key files in `~/.ssh`, no agent that signs silently.
 
 <p align="center">
   <img src="docs/touch-id.png" width="400" alt="Fingerward asking for Touch ID before an app can use an SSH key">
