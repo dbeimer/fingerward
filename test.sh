@@ -7,7 +7,7 @@ swift build -q
 bin="$PWD/.build/debug/fingerward"
 
 tmp=$(mktemp -d /tmp/fingerward.XXXX)
-trap 'kill $(jobs -p) 2>/dev/null; rm -rf "$tmp"' EXIT
+trap 'kill $(jobs -p) 2>/dev/null || true; rm -rf "$tmp"' EXIT
 fail() { echo "FALLO: $1"; cat "$tmp/log" 2>/dev/null; exit 1; }
 
 ssh-keygen -q -t ed25519 -N "" -C "" -f "$tmp/llave-prueba"
