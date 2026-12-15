@@ -29,6 +29,7 @@ final class Vault {
     private var unlockedKeys: [VaultKey] = [] // con llave privada; vacío = bloqueado
     private var publicKeys: [VaultKey] = []   // sin llave privada; sobrevive al bloqueo
     private var remembered: Set<String> = []  // "recordar hasta bloquear": app + llave
+    private var lastUsed: [[UInt8]: Date] = [:] // última firma de cada llave, desde que arrancó el agente
     private let cacheURL = URL(fileURLWithPath: "\(home)/.ssh/fingerward.keys.json")
 
     private init() {
@@ -56,8 +57,11 @@ final class Vault {
     func sign(_ data: [UInt8], with blob: [UInt8]) -> [UInt8]? {
         guard let signer = lock.withLock({ unlockedKeys.first { $0.blob == blob }?.signer }),
               let signature = try? signer.signature(for: data) else { return nil }
+        lock.withLock { lastUsed[blob] = Date() }
         return sshString("ssh-ed25519") + sshString([UInt8](signature))
     }
+
+    func lastUse(of blob: [UInt8]) -> Date? { lock.withLock { lastUsed[blob] } }
 
     func isRemembered(_ key: String) -> Bool { lock.withLock { !unlockedKeys.isEmpty && remembered.contains(key) } }
     func remember(_ key: String) { lock.withLock { _ = remembered.insert(key) } }

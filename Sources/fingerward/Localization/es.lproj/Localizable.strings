@@ -78,3 +78,18 @@
 "Changes your global git configuration." = "Cambia tu configuración global de git.";
 "Copied" = "Copiado";
 "Edit Automatically" = "Editar automáticamente";
+
+/* Llaves SSH */
+"Setup" = "Configuración";
+"SSH Keys" = "Llaves SSH";
+"SSH Keys…" = "Llaves SSH…";
+"The keys from your Bitwarden vault that Fingerward offers to ssh and git." = "Las llaves de tu vault de Bitwarden que Fingerward ofrece a ssh y git.";
+"Unlocked: keys are in memory until you lock your Mac." = "Desbloqueado: las llaves están en memoria hasta que bloquees tu Mac.";
+"Locked: the next signature asks for Touch ID or your master password." = "Bloqueado: la próxima firma pedirá Touch ID o tu contraseña maestra.";
+"To offer a key only to some servers, add a custom field “hosts” to its item in Bitwarden, e.g. github.com. Only Ed25519 keys without a passphrase are supported; other keys are skipped." = "Para ofrecer una llave solo a algunos servidores, añade un campo personalizado «hosts» a su elemento en Bitwarden, p. ej. github.com. Solo se admiten llaves Ed25519 sin passphrase; las demás se omiten.";
+"Not used since Fingerward started" = "Sin usar desde que arrancó Fingerward";
+/* %@ = tiempo relativo, p. ej. «hace 5 minutos» */
+"Used %@" = "Usada %@";
+"Git signing" = "Firma de git";
+"Any other server" = "Cualquier otro servidor";
+"Copy public key" = "Copiar llave pública";

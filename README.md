@@ -31,6 +31,10 @@ No key files in `~/.ssh`, no agent that signs silently.
    kept as `<file>.fingerward-backup`. Reopen the window any time from the Touch ID icon in the menu
    bar, **Set Up Fingerward…**.
 
+   **SSH Keys…** in the same menu lists the keys Fingerward loaded from your vault: fingerprint, the
+   servers each one is offered to, which one signs your git commits and when it was last used. It
+   also shows whether the vault is unlocked, and locks it.
+
 The first time, the approval window asks for your Bitwarden master password. After that, Touch ID is
 enough until you reboot.
 

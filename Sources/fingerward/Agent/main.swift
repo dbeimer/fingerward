@@ -89,6 +89,10 @@ let statusMenu = StatusMenu()
 var firstRun = !sshConfigured() // mientras ssh no use Fingerward, el agente no sirve: se abre la configuración
 #if DEBUG
 if env["FINGERWARD_TEST_KEYS"] != nil { firstRun = false } // test.sh
+if let tab = env["FINGERWARD_TEST_SETUP_TAB"].flatMap(Int.init) { // capturas
+    firstRun = false
+    DispatchQueue.main.asyncAfter(deadline: .now() + 2) { SetupWindow.show(tab: tab) } // tras la firma de prueba
+}
 #endif
 if firstRun { DispatchQueue.main.async { SetupWindow.show() } }
 app.run()
