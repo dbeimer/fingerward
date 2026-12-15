@@ -72,6 +72,13 @@ if CommandLine.arguments.contains("--selftest-enclave") { exit(enclaveSelfTest()
 if CommandLine.arguments.contains("--selftest-hosts") { exit(hostsSelfTest() ? 0 : 1) }
 #endif
 
+// Con --log (lo usa el LaunchAgent de /Library, que no puede escribir $HOME en el plist)
+// el stderr va a ~/Library/Logs/fingerward.log.
+if CommandLine.arguments.contains("--log") {
+    let fd = open("\(home)/Library/Logs/fingerward.log", O_WRONLY | O_CREAT | O_APPEND, 0o600)
+    if fd >= 0 { dup2(fd, 2); close(fd) }
+}
+
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory) // sin icono en el Dock
 startServer()

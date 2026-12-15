@@ -50,9 +50,12 @@ grep -q "rechazado" "$tmp/log" || fail "no registró el rechazo"
 stop_agent
 
 # 3. Secure Enclave: guardar y recuperar llaves cifradas (sin biometría, solo en el test).
-mkdir -p "$tmp/.ssh"
-HOME="$tmp" FINGERWARD_TEST_NO_BIOMETRY=1 "$bin" --selftest-enclave 2>>"$tmp/log" || fail "el Secure Enclave no guardó o no recuperó las llaves"
-[ "$(stat -f %Lp "$tmp/.ssh/fingerward.vault")" = 600 ] || fail "el archivo de llaves cifradas no es privado"
+# Las máquinas virtuales de GitHub Actions no tienen Secure Enclave: ahí se salta.
+if [ -z "${CI:-}" ]; then
+  mkdir -p "$tmp/.ssh"
+  HOME="$tmp" FINGERWARD_TEST_NO_BIOMETRY=1 "$bin" --selftest-enclave 2>>"$tmp/log" || fail "el Secure Enclave no guardó o no recuperó las llaves"
+  [ "$(stat -f %Lp "$tmp/.ssh/fingerward.vault")" = 600 ] || fail "el archivo de llaves cifradas no es privado"
+fi
 
 # 4. Selección de llaves por servidor (campo "hosts" de Bitwarden).
 "$bin" --selftest-hosts || fail "la selección de llaves por servidor no funciona"

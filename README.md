@@ -43,6 +43,10 @@ Only Ed25519 keys without a passphrase are supported for now. Other key types in
 ./install.sh
 ```
 
+Or build a signed, notarized installer with `./pkg/build.sh` (needs Developer ID certificates and a
+`notarytool` profile named `notarytool`). The `.pkg` installs `/usr/local/bin/fingerward` and a
+LaunchAgent in `/Library/LaunchAgents`, and starts the agent for the current user.
+
 Then point SSH and git at the agent:
 
 ```
@@ -87,7 +91,8 @@ files and `FINGERWARD_TEST_APPROVE` answers the window. The release build ignore
 ## Uninstall
 
 ```bash
-./install.sh uninstall
+./install.sh uninstall     # installed with install.sh
+fingerward-uninstall       # installed with the .pkg
 ```
 
 Then remove `IdentityAgent` and `SSH_AUTH_SOCK` from your SSH config and shell profile.

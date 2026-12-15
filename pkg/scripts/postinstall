@@ -1,0 +1,9 @@
+#!/bin/bash
+# Arranca el agente para el usuario que está en la consola, sin esperar a que vuelva a iniciar sesión.
+label=com.fingerward.agent
+user=$(stat -f %Su /dev/console)
+uid=$(id -u "$user")
+home=$(dscl . -read "/Users/$user" NFSHomeDirectory | awk '{print $2}')
+rm -f "$home/Library/LaunchAgents/$label.plist" "$home/.local/bin/fingerward" # versión de install.sh, mismo label
+launchctl bootout "gui/$uid/$label" 2>/dev/null || true
+launchctl bootstrap "gui/$uid" "/Library/LaunchAgents/$label.plist"
