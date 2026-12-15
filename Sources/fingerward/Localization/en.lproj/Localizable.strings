@@ -47,3 +47,30 @@
 "Could not unlock. Check the password. If it is correct, the local copy of bw is out of date: run “bw logout” and “bw login” in your terminal." = "Could not unlock. Check the password. If it is correct, the local copy of bw is out of date: run “bw logout” and “bw login” in your terminal.";
 "bw is not logged in. Run “bw login” in your terminal." = "bw is not logged in. Run “bw login” in your terminal.";
 "The saved keys file is damaged." = "The saved keys file is damaged.";
+
+/* Setup window */
+"Set up Fingerward" = "Set up Fingerward";
+"Set Up Fingerward…" = "Set Up Fingerward…";
+"Lock Now" = "Lock Now";
+"SSH uses Fingerward" = "SSH uses Fingerward";
+"Adds IdentityAgent to ~/.ssh/config. A backup is kept." = "Adds IdentityAgent to ~/.ssh/config. A backup is kept.";
+"Fix" = "Fix";
+"Copy" = "Copy";
+"Done" = "Done";
+"Bitwarden's SSH agent is on" = "Bitwarden's SSH agent is on";
+"Turn it off in Bitwarden → Settings → SSH agent, so nothing signs without Fingerward." = "Turn it off in Bitwarden → Settings → SSH agent, so nothing signs without Fingerward.";
+/* %@ = command */
+"Install it in Terminal: %@" = "Install it in Terminal: %@";
+"Log in in Terminal: %@" = "Log in in Terminal: %@";
+/* %@ = email */
+"Logged in as %@" = "Logged in as %@";
+"Terminal and signed commits" = "Terminal and signed commits";
+/* %@ = file, e.g. ~/.zshrc */
+"Adds SSH_AUTH_SOCK to %@. Open a new terminal afterwards." = "Adds SSH_AUTH_SOCK to %@. Open a new terminal afterwards.";
+"Add this line to your shell profile: %@" = "Add this line to your shell profile: %@";
+"Sign git commits (optional)" = "Sign git commits (optional)";
+/* %@ = key name */
+"Signing with %@" = "Signing with %@";
+"Your keys appear after the first unlock. Run %@ in Terminal." = "Your keys appear after the first unlock. Run %@ in Terminal.";
+"Choose the key git signs with." = "Choose the key git signs with.";
+"bw is not installed. Run “brew install bitwarden-cli” in your terminal." = "bw is not installed. Run “brew install bitwarden-cli” in your terminal.";

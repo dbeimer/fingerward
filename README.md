@@ -14,37 +14,25 @@ No key files in `~/.ssh`, no agent that signs silently.
 
 ## Install
 
-1. Install the Bitwarden CLI and log in. Fingerward reads your SSH keys through it:
-   ```bash
-   brew install bitwarden-cli && bw login
-   ```
-2. Download the installer from the latest release and open it. It is signed and notarized, and
+1. Download the installer from the latest release and open it. It is signed and notarized, and
    starts the agent right away.
 
    [![Download fingerward.pkg](https://img.shields.io/github/v/release/dbeimer/fingerward?label=Download%20fingerward.pkg&style=for-the-badge)](https://github.com/dbeimer/fingerward/releases/latest)
-3. Point SSH and git at the agent:
-   ```
-   # ~/.ssh/config
-   Host *
-     IdentityAgent ~/.ssh/fingerward.sock
+2. The setup window opens. It checks each step and fixes it with one click:
+   - **Bitwarden CLI** installed and logged in (`brew install bitwarden-cli && bw login`; the window
+     shows the command).
+   - **SSH uses Fingerward**: adds `IdentityAgent` to `~/.ssh/config`.
+   - **Terminal and signed commits**: adds `SSH_AUTH_SOCK` to `~/.zshrc` or `~/.bash_profile`.
+   - **Sign git commits** (optional): sets git to sign with the key you choose, using the public key
+     directly so no key file is needed.
+   - Warns if the SSH agent of the Bitwarden desktop app is on, so you can turn it off.
 
-   # ~/.zshrc
-   export SSH_AUTH_SOCK="$HOME/.ssh/fingerward.sock"
-   ```
+   Every change goes between `# fingerward` and `# /fingerward` lines, and a backup of the file is
+   kept as `<file>.fingerward-backup`. Reopen the window any time from the Touch ID icon in the menu
+   bar, **Set Up Fingerward…**.
 
-The first time, the window asks for your Bitwarden master password. After that, Touch ID is enough
-until you reboot.
-
-For signed commits, use the public key directly so no key file is needed:
-
-```bash
-git config --global gpg.format ssh
-git config --global user.signingkey "key::ssh-ed25519 AAAA..."
-git config --global commit.gpgsign true
-```
-
-If you use the SSH agent built into the Bitwarden desktop app, turn it off, so nothing can sign
-without going through Fingerward.
+The first time, the approval window asks for your Bitwarden master password. After that, Touch ID is
+enough until you reboot.
 
 Requires macOS 13 or later with Touch ID. Only Ed25519 keys without a passphrase are supported for
 now; other keys in the vault are skipped.
@@ -101,14 +89,14 @@ next to the binary as `fingerward_fingerward.bundle`; without it the agent still
 fingerward-uninstall
 ```
 
-Then remove `IdentityAgent` and `SSH_AUTH_SOCK` from your SSH config and shell profile. Your
-Bitwarden vault is not touched.
+Then remove the blocks between `# fingerward` and `# /fingerward` from `~/.ssh/config` and your
+shell profile. Your Bitwarden vault is not touched.
 
 ## Development
 
 Needs Swift 5.9 or later. The code is in `Sources/fingerward`: `Agent` (socket and SSH agent
 protocol), `Approval` (the window and what it describes), `Vault` (keys from Bitwarden, Secure
-Enclave, key per server) and `Localization` (one `.lproj` folder per language).
+Enclave, key per server), `Setup` (the setup window and menu bar icon) and `Localization` (one `.lproj` folder per language).
 
 `./install.sh` builds and installs a local copy (`./install.sh uninstall` removes it), `./test.sh`
 runs the end-to-end tests without Bitwarden or Touch ID, and `./pkg/build.sh` builds the signed

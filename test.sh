@@ -60,7 +60,11 @@ fi
 # 4. Selección de llaves por servidor (campo "hosts" de Bitwarden).
 "$bin" --selftest-hosts || fail "la selección de llaves por servidor no funciona"
 
-# 5. Idioma: el del sistema, o el que fuerce FINGERWARD_LANG; sin traducción, inglés.
+# 5. Configuración: los bloques de ~/.ssh/config y ~/.zshrc se añaden una vez, con copia del original.
+mkdir -p "$tmp/setup"
+HOME="$tmp/setup" "$bin" --selftest-setup || fail "la configuración no edita bien ~/.ssh/config o ~/.zshrc"
+
+# 6. Idioma: el del sistema, o el que fuerce FINGERWARD_LANG; sin traducción, inglés.
 l10n() { env -u FINGERWARD_LANG "$@" "$bin" --selftest-l10n -AppleLanguages "(${sys:-en})"; }
 [ "$(sys=es-PE l10n)" = "Recordar para X hasta bloquear" ] || fail "no usa el idioma del sistema"
 [ "$(sys=fr l10n)" = "Remember for X until lock" ] || fail "un idioma sin traducción no cae en inglés"
@@ -72,4 +76,4 @@ for f in Sources/fingerward/Localization/*.lproj/Localizable.strings; do
     || fail "$f no tiene las mismas claves que en.lproj"
 done
 
-echo "OK: idioma del sistema y FINGERWARD_LANG, llaves por servidor, Secure Enclave guarda y recupera llaves, lista llaves, firma Ed25519 válida, commit de git firmado con contenido verificado, rechazo bloquea"
+echo "OK: configuración, idioma del sistema y FINGERWARD_LANG, llaves por servidor, Secure Enclave guarda y recupera llaves, lista llaves, firma Ed25519 válida, commit de git firmado con contenido verificado, rechazo bloquea"

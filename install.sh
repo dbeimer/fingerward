@@ -14,7 +14,7 @@ launchctl bootout "gui/$(id -u)/$label" 2>/dev/null || true
 if [ "${1:-}" = uninstall ]; then
   rm -f "$plist" "$bin" "$HOME/.ssh/fingerward.sock"
   rm -rf "$(dirname "$bin")/$strings"
-  echo "Desinstalado. Quita IdentityAgent y SSH_AUTH_SOCK de ~/.ssh/config y ~/.zshrc."
+  echo "Desinstalado. Quita los bloques entre «# fingerward» y «# /fingerward» de ~/.ssh/config y ~/.zshrc."
   exit 0
 fi
 

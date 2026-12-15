@@ -30,7 +30,6 @@ final class Vault {
     private var publicKeys: [VaultKey] = []   // sin llave privada; sobrevive al bloqueo
     private var remembered: Set<String> = []  // "recordar hasta bloquear": app + llave
     private let cacheURL = URL(fileURLWithPath: "\(home)/.ssh/fingerward.keys.json")
-    private let bwPath = env["FINGERWARD_BW"] ?? "/opt/homebrew/bin/bw"
 
     private init() {
         publicKeys = loadPublicCache()
@@ -108,7 +107,8 @@ final class Vault {
         log("vault desbloqueado con Touch ID: \(keys.count) llaves")
     }
 
-    private func bw(_ args: [String], extraEnv: [String: String] = [:]) throws -> Data {
+    func bw(_ args: [String], extraEnv: [String: String] = [:]) throws -> Data {
+        guard let bwPath = findBW() else { throw VaultError.bw(t("bw is not installed. Run “brew install bitwarden-cli” in your terminal.")) }
         let process = Process()
         process.executableURL = URL(fileURLWithPath: bwPath)
         process.arguments = args
@@ -145,6 +145,13 @@ final class Vault {
             return VaultKey(name: name, blob: [UInt8](blob), signer: nil, hosts: hosts)
         }
     }
+}
+
+/// bw de Homebrew (Apple Silicon o Intel), o el de FINGERWARD_BW. Se busca en cada uso: puede instalarse con el agente ya corriendo.
+/// ponytail: rutas fijas; bw de npm u otra ruta → FINGERWARD_BW.
+func findBW() -> String? {
+    ([env["FINGERWARD_BW"]].compactMap { $0 } + ["/opt/homebrew/bin/bw", "/usr/local/bin/bw"])
+        .first { FileManager.default.isExecutableFile(atPath: $0) }
 }
 
 /// bw devuelve varias líneas técnicas; en la ventana basta una frase que diga qué hacer.

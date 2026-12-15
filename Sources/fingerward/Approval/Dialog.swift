@@ -242,7 +242,7 @@ private struct Connector: View {
 }
 
 /// Fondo translúcido con vibrancy, como los paneles del sistema.
-private struct VibrancyBackground: NSViewRepresentable {
+struct VibrancyBackground: NSViewRepresentable {
     func makeNSView(context _: Context) -> NSVisualEffectView {
         let view = NSVisualEffectView()
         view.material = .hudWindow
