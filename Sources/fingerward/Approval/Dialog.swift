@@ -70,7 +70,7 @@ struct ApprovalView: View {
 
     var body: some View {
         VStack(spacing: 18) {
-            Text("Autorizar acceso a Bitwarden")
+            Text(t("Authorize access to Bitwarden"))
                 .font(.system(size: 17, weight: .semibold))
 
             VStack(spacing: 10) {
@@ -80,7 +80,7 @@ struct ApprovalView: View {
                     AppIcon(path: FileManager.default.fileExists(atPath: bitwardenApp) ? bitwardenApp : nil,
                             fallback: "key.fill")
                 }
-                (Text("Permitir a ") + Text(a.appName).bold() + Text(" \(a.action) ") + Text(a.keyName).bold())
+                boldArgs(a.action.sentence, a.appName, a.keyName, a.action.namespace)
                     .font(.system(size: 13))
                     .multilineTextAlignment(.center)
             }
@@ -88,7 +88,7 @@ struct ApprovalView: View {
             details
 
             if !model.locked {
-                Toggle("Recordar para \(a.appName) hasta bloquear", isOn: $model.remember)
+                Toggle(t("Remember for %@ until lock", a.appName), isOn: $model.remember)
                     .toggleStyle(.checkbox)
                     .font(.system(size: 12))
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -124,8 +124,8 @@ struct ApprovalView: View {
                     if let verified = a.verified {
                         Image(systemName: verified ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
                             .foregroundStyle(verified ? .green : .orange)
-                            .help(verified ? "Contenido verificado: es exactamente lo que se firma"
-                                           : "No se pudo verificar el contenido")
+                            .help(verified ? t("Content verified: this is exactly what gets signed")
+                                           : t("Could not verify the content"))
                     }
                 }
                 .padding(.horizontal, 14)
@@ -153,7 +153,7 @@ struct ApprovalView: View {
     @ViewBuilder private var footer: some View {
         if model.locked {
             VStack(alignment: .leading, spacing: 10) {
-                SecureField("Contraseña maestra de Bitwarden", text: $model.password)
+                SecureField(t("Bitwarden master password"), text: $model.password)
                     .textFieldStyle(.roundedBorder)
                     .disabled(model.busy)
                     .onSubmit { model.unlock() }
@@ -161,29 +161,29 @@ struct ApprovalView: View {
                     Text(error).font(.system(size: 11)).foregroundStyle(.red)
                 }
                 HStack {
-                    Button("Rechazar") { model.reject() }.keyboardShortcut(.cancelAction)
+                    Button(t("Deny")) { model.reject() }.keyboardShortcut(.cancelAction)
                     Spacer()
                     if model.busy { ProgressView().controlSize(.small) }
-                    Button("Desbloquear y autorizar") { model.unlock() }
+                    Button(t("Unlock and authorize")) { model.unlock() }
                         .keyboardShortcut(.defaultAction)
                         .disabled(model.password.isEmpty || model.busy)
                 }
             }
         } else {
             HStack {
-                Button("Rechazar") { model.reject() }.keyboardShortcut(.cancelAction)
+                Button(t("Deny")) { model.reject() }.keyboardShortcut(.cancelAction)
                 if model.touchIDUnlock {
-                    Button("Usar contraseña") { model.usePassword() }
+                    Button(t("Use password")) { model.usePassword() }
                         .buttonStyle(.link)
                         .font(.system(size: 12))
                 }
                 Spacer()
                 if model.paused {
-                    Button { model.resume() } label: { Text("Continuar con ") + Text("Touch ID").bold() }
+                    Button { model.resume() } label: { boldArgs(t("Continue with %@"), "Touch ID") }
                         .buttonStyle(.link)
                         .font(.system(size: 13))
                 } else {
-                    (Text(model.touchIDUnlock ? "Desbloquear con " : "Autorizar con ") + Text("Touch ID").bold())
+                    boldArgs(model.touchIDUnlock ? t("Unlock with %@") : t("Authorize with %@"), "Touch ID")
                         .font(.system(size: 13))
                 }
                 TouchIDView(context: model.context)
@@ -192,6 +192,21 @@ struct ApprovalView: View {
             }
         }
     }
+}
+
+/// Texto traducido con sus argumentos (%@, %1$@, %2$@…) en negrita, en el orden que pida cada idioma.
+private func boldArgs(_ format: String, _ args: String...) -> Text {
+    var text = Text(verbatim: "")
+    var rest = Substring(format)
+    var next = 0 // para los %@ sin número
+    while let hole = rest.range(of: #"%(\d\$)?@"#, options: .regularExpression) {
+        let index = rest[hole].dropFirst().first?.wholeNumberValue.map { $0 - 1 } ?? next
+        next += 1
+        text = text + Text(verbatim: String(rest[..<hole.lowerBound]))
+            + Text(verbatim: args.indices.contains(index) ? args[index] : "").bold()
+        rest = rest[hole.upperBound...]
+    }
+    return text + Text(verbatim: String(rest))
 }
 
 private struct AppIcon: View {
@@ -312,7 +327,7 @@ final class ApprovalWindow: NSObject, NSWindowDelegate {
         let context = model.context
         let policy: LAPolicy = context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
             ? .deviceOwnerAuthenticationWithBiometrics : .deviceOwnerAuthentication
-        context.evaluatePolicy(policy, localizedReason: model.approval.title) { ok, error in
+        context.evaluatePolicy(policy, localizedReason: model.approval.touchIDReason) { ok, error in
             DispatchQueue.main.async {
                 if self.finished || self.model.locked || context !== self.model.context { return }
                 guard ok else {
@@ -328,7 +343,7 @@ final class ApprovalWindow: NSObject, NSWindowDelegate {
                     self.finish(true)
                 } catch {
                     log("Touch ID no pudo abrir las llaves guardadas: \(error)")
-                    self.switchToPassword(error: "Touch ID no pudo abrir las llaves guardadas. Usa la contraseña maestra.")
+                    self.switchToPassword(error: t("Touch ID could not open the saved keys. Use the master password."))
                 }
             }
         }

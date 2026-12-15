@@ -72,7 +72,28 @@ git / ssh ─► ~/.ssh/fingerward.sock ─► approval window + Touch ID ─►
 Files: `~/.ssh/fingerward.{sock,keys.json,vault,enclave}` and the log in
 `~/Library/Logs/fingerward.log`.
 
-> Not affiliated with Bitwarden. The approval window is currently in Spanish.
+> Not affiliated with Bitwarden.
+
+## Languages
+
+The approval window, the Touch ID prompt and the error messages follow the language of your Mac.
+English and Spanish are included; any other language falls back to English. To force one, set
+`FINGERWARD_LANG=en` or `FINGERWARD_LANG=es` in the agent's environment. The log is always in
+Spanish.
+
+To add a language, for example French:
+
+1. Copy `Sources/fingerward/Localization/en.lproj` to `fr.lproj`, using the
+   [language code](https://developer.apple.com/documentation/xcode/choosing-localization-regions-and-scripts)
+   of the new language as the folder name.
+2. Translate the right-hand side of each line in `fr.lproj/Localizable.strings`. The left-hand side
+   is the key and stays in English. Keep the placeholders (`%@`, `%1$@`, `%2$@`); you can move them
+   to wherever the sentence needs them.
+3. Run `./test.sh`, which checks that every language has the same keys, and look at the window with
+   `FINGERWARD_LANG=fr`.
+
+No code changes are needed: the build picks up every `.lproj` folder. The translations are installed
+next to the binary as `fingerward_fingerward.bundle`; without it the agent still works, in English.
 
 ## Uninstall
 
@@ -85,9 +106,13 @@ Bitwarden vault is not touched.
 
 ## Development
 
-Needs Swift 5.9 or later. `./install.sh` builds and installs a local copy (`./install.sh uninstall`
-removes it), `./test.sh` runs the end-to-end tests without Bitwarden or Touch ID, and
-`./pkg/build.sh` builds the signed installer. Releases are built by GitHub Actions on every `v*` tag.
+Needs Swift 5.9 or later. The code is in `Sources/fingerward`: `Agent` (socket and SSH agent
+protocol), `Approval` (the window and what it describes), `Vault` (keys from Bitwarden, Secure
+Enclave, key per server) and `Localization` (one `.lproj` folder per language).
+
+`./install.sh` builds and installs a local copy (`./install.sh uninstall` removes it), `./test.sh`
+runs the end-to-end tests without Bitwarden or Touch ID, and `./pkg/build.sh` builds the signed
+installer. Releases are built by GitHub Actions on every `v*` tag.
 
 ## License
 

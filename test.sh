@@ -60,4 +60,16 @@ fi
 # 4. Selección de llaves por servidor (campo "hosts" de Bitwarden).
 "$bin" --selftest-hosts || fail "la selección de llaves por servidor no funciona"
 
-echo "OK: llaves por servidor, Secure Enclave guarda y recupera llaves, lista llaves, firma Ed25519 válida, commit de git firmado con contenido verificado, rechazo bloquea"
+# 5. Idioma: el del sistema, o el que fuerce FINGERWARD_LANG; sin traducción, inglés.
+l10n() { env -u FINGERWARD_LANG "$@" "$bin" --selftest-l10n -AppleLanguages "(${sys:-en})"; }
+[ "$(sys=es-PE l10n)" = "Recordar para X hasta bloquear" ] || fail "no usa el idioma del sistema"
+[ "$(sys=fr l10n)" = "Remember for X until lock" ] || fail "un idioma sin traducción no cae en inglés"
+[ "$(sys=es l10n FINGERWARD_LANG=en)" = "Remember for X until lock" ] || fail "FINGERWARD_LANG=en no fuerza inglés"
+[ "$(sys=en l10n FINGERWARD_LANG=es)" = "Recordar para X hasta bloquear" ] || fail "FINGERWARD_LANG=es no fuerza español"
+strings_keys() { plutil -convert xml1 -o - "$1" | grep '<key>' | sort; }
+for f in Sources/fingerward/Localization/*.lproj/Localizable.strings; do
+  [ "$(strings_keys "$f")" = "$(strings_keys Sources/fingerward/Localization/en.lproj/Localizable.strings)" ] \
+    || fail "$f no tiene las mismas claves que en.lproj"
+done
+
+echo "OK: idioma del sistema y FINGERWARD_LANG, llaves por servidor, Secure Enclave guarda y recupera llaves, lista llaves, firma Ed25519 válida, commit de git firmado con contenido verificado, rechazo bloquea"

@@ -3,7 +3,8 @@
 set -u
 label=com.fingerward.agent
 launchctl bootout "gui/$(id -u)/$label" 2>/dev/null || true
-sudo rm -f "/Library/LaunchAgents/$label.plist" /usr/local/bin/fingerward /usr/local/bin/fingerward-uninstall
+sudo rm -rf "/Library/LaunchAgents/$label.plist" /usr/local/bin/fingerward /usr/local/bin/fingerward_fingerward.bundle \
+  /usr/local/bin/fingerward-uninstall
 sudo pkgutil --forget "$label" >/dev/null 2>&1 || true
 rm -f "$HOME/.ssh/fingerward.sock"
 echo "Desinstalado. Quita IdentityAgent y SSH_AUTH_SOCK de ~/.ssh/config y ~/.zshrc."

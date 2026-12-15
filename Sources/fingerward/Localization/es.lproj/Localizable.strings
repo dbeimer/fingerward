@@ -1,0 +1,49 @@
+/* Español. La izquierda es la clave (el texto en inglés) y no se toca; se traduce la derecha.
+   Conserva %@, %1$@ y %2$@: se reemplazan por nombres. */
+
+/* Ventana de aprobación */
+"Authorize access to Bitwarden" = "Autorizar acceso a Bitwarden";
+/* %1$@ = app que pide, %2$@ = nombre de la llave; los dos van en negrita */
+"Allow %1$@ to use the key %2$@" = "Permitir a %1$@ usar la llave %2$@";
+"Allow %1$@ to sign a commit with %2$@" = "Permitir a %1$@ firmar un commit con %2$@";
+"Allow %1$@ to sign a tag with %2$@" = "Permitir a %1$@ firmar un tag con %2$@";
+/* %3$@ = namespace de la firma SSH, p. ej. "file" */
+"Allow %1$@ to sign data (%3$@) with %2$@" = "Permitir a %1$@ firmar datos (%3$@) con %2$@";
+"Remember for %@ until lock" = "Recordar para %@ hasta bloquear";
+"Content verified: this is exactly what gets signed" = "Contenido verificado: es exactamente lo que se firma";
+"Could not verify the content" = "No se pudo verificar el contenido";
+"Bitwarden master password" = "Contraseña maestra de Bitwarden";
+"Deny" = "Rechazar";
+"Unlock and authorize" = "Desbloquear y autorizar";
+"Use password" = "Usar contraseña";
+/* %@ = "Touch ID", en negrita */
+"Continue with %@" = "Continuar con %@";
+"Unlock with %@" = "Desbloquear con %@";
+"Authorize with %@" = "Autorizar con %@";
+"Touch ID could not open the saved keys. Use the master password." = "Touch ID no pudo abrir las llaves guardadas. Usa la contraseña maestra.";
+
+/* Aviso de Touch ID. macOS lo muestra después de "fingerward está intentando". %@ = nombre de la llave */
+"use the key “%@”" = "usar la llave «%@»";
+"sign a commit with “%@”" = "firmar un commit con «%@»";
+"sign a tag with “%@”" = "firmar un tag con «%@»";
+/* %2$@ = namespace de la firma SSH */
+"sign data (%2$@) with “%1$@”" = "firmar datos (%2$@) con «%1$@»";
+
+/* Detalle */
+"Command" = "Comando";
+"Folder" = "Carpeta";
+"Server" = "Servidor";
+"Remote" = "Remoto";
+"Processes" = "Procesos";
+"interactive session" = "sesión interactiva";
+"(binary content, %d bytes)" = "(contenido binario, %d bytes)";
+"Could not read the content being signed." = "No se pudo leer el contenido que se firma.";
+
+/* Errores */
+"unnamed" = "sin nombre";
+"The vault has no Ed25519 SSH keys." = "El vault no tiene llaves SSH Ed25519.";
+/* %1$@ = ruta de bw, %2$@ = error del sistema */
+"Could not run %1$@: %2$@" = "No pude ejecutar %1$@: %2$@";
+"Could not unlock. Check the password. If it is correct, the local copy of bw is out of date: run “bw logout” and “bw login” in your terminal." = "No se pudo desbloquear. Revisa la contraseña. Si es correcta, la copia local de bw está desactualizada: ejecuta «bw logout» y «bw login» en tu terminal.";
+"bw is not logged in. Run “bw login” in your terminal." = "bw no tiene sesión iniciada. Ejecuta «bw login» en tu terminal.";
+"The saved keys file is damaged." = "Archivo de llaves guardadas dañado.";
