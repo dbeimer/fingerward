@@ -8,8 +8,7 @@ fingerprint in a native window before every signature: `git push`, `ssh`, or a s
 No key files in `~/.ssh`, no agent that signs silently.
 
 <p align="center">
-  <img src="docs/touch-id.png" width="400" alt="Fingerward asking for Touch ID before an app can use an SSH key">
-  <img src="docs/touch-id-details.png" width="400" alt="The same window expanded, showing the command, folder, server and process chain">
+  <img src="docs/cover.png" alt="Fingerward asking for Touch ID before Terminal signs a commit with a key from Bitwarden, in front of the setup window and the list of SSH keys">
 </p>
 
 ## Install
