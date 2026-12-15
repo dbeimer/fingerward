@@ -48,7 +48,7 @@ enum Enclave {
         guard let file = try JSONSerialization.jsonObject(with: Data(contentsOf: vaultURL)) as? [String: Any],
               let ephemeralText = file["ephemeral"] as? String, let ephemeralData = Data(base64Encoded: ephemeralText),
               let boxText = file["box"] as? String, let boxData = Data(base64Encoded: boxText)
-        else { throw VaultError.bw("Archivo de llaves guardadas dañado.") }
+        else { throw VaultError.bw(t("The saved keys file is damaged.")) }
 
         let enclaveKey = try SecureEnclave.P256.KeyAgreement.PrivateKey(dataRepresentation: keyData, authenticationContext: context)
         let ephemeral = try P256.KeyAgreement.PublicKey(x963Representation: ephemeralData)

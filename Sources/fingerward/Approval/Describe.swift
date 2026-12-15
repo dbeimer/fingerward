@@ -3,17 +3,59 @@ import CryptoKit
 import Darwin
 import Foundation
 
+/// Qué se pide hacer con la llave. El log va siempre en español (test.sh lo lee);
+/// la ventana y el aviso de Touch ID, en el idioma del usuario.
+enum Action {
+    case useKey, signCommit, signTag
+    case signData(namespace: String)
+
+    var namespace: String {
+        if case .signData(let namespace) = self { return namespace }
+        return ""
+    }
+
+    var logText: String {
+        switch self {
+        case .useKey: return "usar la llave"
+        case .signCommit: return "firmar un commit con"
+        case .signTag: return "firmar un tag con"
+        case .signData(let namespace): return "firmar datos (\(namespace)) con"
+        }
+    }
+
+    /// Frase de la ventana, sin rellenar: %1$@ = app, %2$@ = llave, %3$@ = namespace.
+    var sentence: String {
+        switch self {
+        case .useKey: return t("Allow %1$@ to use the key %2$@")
+        case .signCommit: return t("Allow %1$@ to sign a commit with %2$@")
+        case .signTag: return t("Allow %1$@ to sign a tag with %2$@")
+        case .signData: return t("Allow %1$@ to sign data (%3$@) with %2$@")
+        }
+    }
+
+    /// Motivo del aviso de Touch ID; macOS lo muestra tras "fingerward está intentando".
+    func reason(keyName: String) -> String {
+        switch self {
+        case .useKey: return t("use the key “%@”", keyName)
+        case .signCommit: return t("sign a commit with “%@”", keyName)
+        case .signTag: return t("sign a tag with “%@”", keyName)
+        case .signData(let namespace): return t("sign data (%2$@) with “%1$@”", keyName, namespace)
+        }
+    }
+}
+
 struct Approval {
     let appName: String      // app que origina la petición: Terminal, Code, Ghostty…
     let appPath: String?     // bundle .app, para su icono
-    let action: String       // "usar la llave", "firmar un commit con"…
+    let action: Action
     let keyName: String
     let symbol: String       // SF Symbol de la tarjeta de detalle
     let summary: String      // una línea: "push · github.com · user/repo.git"
     let verified: Bool?      // nil = no aplica, false = no se pudo comprobar el contenido
     let body: String         // detalle completo para el área de texto
 
-    var title: String { "\(action) «\(keyName)»" }
+    var logTitle: String { "\(action.logText) «\(keyName)»" }
+    var touchIDReason: String { action.reason(keyName: keyName) }
     var rememberKey: String { (appPath ?? appName) + "|" + keyName }
 }
 
@@ -162,15 +204,23 @@ func describe(data: [UInt8], keyName: String, client: pid_t) -> Approval {
     else { (symbol, summary) = ("terminal.fill", target?.destination ?? host) }
 
     let command = processArgs(parent).joined(separator: " ")
-    let body = """
-    Comando:   \(command.isEmpty ? processName(parent) : command)
-    Carpeta:   \(folder)
-    Servidor:  \(host)
-    Remoto:    \(remote.isEmpty ? "sesión interactiva" : remote)
-    Procesos:  \(chain)
-    """
-    return Approval(appName: app.name, appPath: app.path, action: "usar la llave", keyName: keyName,
+    let body = rows([
+        ("Command", command.isEmpty ? processName(parent) : command),
+        ("Folder", folder),
+        ("Server", host),
+        ("Remote", remote.isEmpty ? t("interactive session") : remote),
+        ("Processes", chain),
+    ])
+    return Approval(appName: app.name, appPath: app.path, action: .useKey, keyName: keyName,
                     symbol: symbol, summary: summary, verified: nil, body: body)
+}
+
+/// "Etiqueta:  valor" por línea, con las etiquetas traducidas y los valores alineados.
+private func rows(_ rows: [(label: String, value: String)]) -> String {
+    let labels = rows.map { t($0.label) + ":" }
+    let width = (labels.map(\.count).max() ?? 0) + 2
+    return zip(labels, rows).map { $0.padding(toLength: width, withPad: " ", startingAt: 0) + $1.value }
+        .joined(separator: "\n")
 }
 
 /// Firma SSHSIG (git commit/tag, ssh-keygen -Y sign): el agente solo recibe el hash del contenido.
@@ -193,7 +243,7 @@ private func describeSignature(_ data: [UInt8], keyName: String, client: pid_t,
         default: hash = []
         }
         if !hash.isEmpty, hash == expectedHash {
-            content = String(data: file, encoding: .utf8) ?? "(contenido binario, \(file.count) bytes)"
+            content = String(data: file, encoding: .utf8) ?? t("(binary content, %d bytes)", file.count)
         }
     }
 
@@ -201,17 +251,17 @@ private func describeSignature(_ data: [UInt8], keyName: String, client: pid_t,
     let message = content?.components(separatedBy: "\n\n").dropFirst().first?
         .split(separator: "\n").first.map(String.init) ?? ""
     let isTag = content?.hasPrefix("object ") == true
-    let action: String
+    let action: Action
     let summary: String
     if namespace == "git" {
-        action = isTag ? "firmar un tag con" : "firmar un commit con"
+        action = isTag ? .signTag : .signCommit
         summary = message.isEmpty ? (folder as NSString).lastPathComponent : message
     } else {
-        action = "firmar datos (\(namespace)) con"
+        action = .signData(namespace: namespace)
         summary = (processArgs(client).last as NSString?)?.lastPathComponent ?? namespace
     }
-    let body = "Carpeta:   \(folder)\nProcesos:  \(chain)\n\n"
-        + (content ?? "No se pudo leer el contenido que se firma.\nHash \(hashAlgorithm): \(Data(expectedHash).base64EncodedString())")
+    let body = rows([("Folder", folder), ("Processes", chain)]) + "\n\n"
+        + (content ?? t("Could not read the content being signed.") + "\nHash \(hashAlgorithm): \(Data(expectedHash).base64EncodedString())")
     return Approval(appName: app.name, appPath: app.path, action: action, keyName: keyName,
                     symbol: "signature", summary: summary, verified: content != nil, body: body)
 }

@@ -17,7 +17,7 @@ enum VaultError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .bw(let message): return message
-        case .noKeys: return "El vault no tiene llaves SSH Ed25519."
+        case .noKeys: return t("The vault has no Ed25519 SSH keys.")
         }
     }
 }
@@ -81,7 +81,7 @@ final class Vault {
         let items = (try? JSONSerialization.jsonObject(with: json)) as? [[String: Any]] ?? []
         let keys = items.compactMap { item -> VaultKey? in
             guard let ssh = item["sshKey"] as? [String: Any], let pem = ssh["privateKey"] as? String else { return nil }
-            let name = item["name"] as? String ?? "sin nombre"
+            let name = item["name"] as? String ?? t("unnamed")
             guard var key = parseOpenSSHEd25519(pem, name: name) else {
                 log("llave «\(name)» ignorada: solo se soporta Ed25519 sin cifrar")
                 return nil
@@ -117,7 +117,7 @@ final class Vault {
         process.standardOutput = out
         process.standardError = err
         process.standardInput = FileHandle.nullDevice
-        do { try process.run() } catch { throw VaultError.bw("No pude ejecutar \(bwPath): \(error.localizedDescription)") }
+        do { try process.run() } catch { throw VaultError.bw(t("Could not run %1$@: %2$@", bwPath, error.localizedDescription)) }
         let output = out.fileHandleForReading.readDataToEndOfFile()
         let errors = err.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
@@ -151,10 +151,10 @@ final class Vault {
 func friendlyBWError(_ message: String) -> String {
     let lower = message.lowercased()
     if lower.contains("decryption") || lower.contains("invalid master password") {
-        return "No se pudo desbloquear. Revisa la contraseña. Si es correcta, la copia local de bw está desactualizada: ejecuta «bw logout» y «bw login» en tu terminal."
+        return t("Could not unlock. Check the password. If it is correct, the local copy of bw is out of date: run “bw logout” and “bw login” in your terminal.")
     }
     if lower.contains("not logged in") || lower.contains("you are not logged") {
-        return "bw no tiene sesión iniciada. Ejecuta «bw login» en tu terminal."
+        return t("bw is not logged in. Run “bw login” in your terminal.")
     }
     let lastLine = message.split(separator: "\n").last.map(String.init) ?? message
     return lastLine.trimmingCharacters(in: .whitespaces)

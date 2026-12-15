@@ -3,6 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "fingerward",
+    defaultLocalization: "en",
     platforms: [.macOS(.v13)],
     targets: [.executableTarget(name: "fingerward")]
 )

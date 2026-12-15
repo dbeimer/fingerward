@@ -14,12 +14,15 @@ out="fingerward-$version.pkg"
 root=.build/pkgroot
 
 swift build -c release -q --arch arm64 --arch x86_64
-bin=$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/fingerward
+products=$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)
+bin=$products/fingerward
+strings=fingerward_fingerward.bundle # traducciones: el binario las busca en su misma carpeta
 
 rm -rf "$root"
 install -d "$root/usr/local/bin" "$root/Library/LaunchAgents"
 install -m 755 "$bin" pkg/fingerward-uninstall "$root/usr/local/bin/"
 install -m 644 "pkg/$label.plist" "$root/Library/LaunchAgents/"
+cp -R "$products/$strings" "$root/usr/local/bin/"
 xattr -cr "$root" # sin esto pkgbuild mete archivos ._* (atributos extendidos)
 
 if [ -z "$app_id" ] || [ -z "$inst_id" ]; then
@@ -28,6 +31,7 @@ if [ -z "$app_id" ] || [ -z "$inst_id" ]; then
   exit 0
 fi
 
+codesign --force --sign "$app_id" --timestamp "$root/usr/local/bin/$strings"
 codesign --force --sign "$app_id" --options runtime --timestamp "$root/usr/local/bin/fingerward"
 pkgbuild --root "$root" --scripts pkg/scripts --identifier "$label" --version "$version" --install-location / \
   --sign "$inst_id" "$out"

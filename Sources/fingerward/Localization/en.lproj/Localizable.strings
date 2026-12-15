@@ -1,0 +1,49 @@
+/* English. To add a language, copy this file to <code>.lproj/Localizable.strings and translate
+   the right-hand side of each line. Keep %@, %1$@ and %2$@: they are replaced with names. */
+
+/* Approval window */
+"Authorize access to Bitwarden" = "Authorize access to Bitwarden";
+/* %1$@ = app asking, %2$@ = key name; both are shown in bold */
+"Allow %1$@ to use the key %2$@" = "Allow %1$@ to use the key %2$@";
+"Allow %1$@ to sign a commit with %2$@" = "Allow %1$@ to sign a commit with %2$@";
+"Allow %1$@ to sign a tag with %2$@" = "Allow %1$@ to sign a tag with %2$@";
+/* %3$@ = SSH signature namespace, e.g. "file" */
+"Allow %1$@ to sign data (%3$@) with %2$@" = "Allow %1$@ to sign data (%3$@) with %2$@";
+"Remember for %@ until lock" = "Remember for %@ until lock";
+"Content verified: this is exactly what gets signed" = "Content verified: this is exactly what gets signed";
+"Could not verify the content" = "Could not verify the content";
+"Bitwarden master password" = "Bitwarden master password";
+"Deny" = "Deny";
+"Unlock and authorize" = "Unlock and authorize";
+"Use password" = "Use password";
+/* %@ = "Touch ID", in bold */
+"Continue with %@" = "Continue with %@";
+"Unlock with %@" = "Unlock with %@";
+"Authorize with %@" = "Authorize with %@";
+"Touch ID could not open the saved keys. Use the master password." = "Touch ID could not open the saved keys. Use the master password.";
+
+/* Touch ID prompt. macOS shows it after "fingerward is trying to". %@ = key name */
+"use the key “%@”" = "use the key “%@”";
+"sign a commit with “%@”" = "sign a commit with “%@”";
+"sign a tag with “%@”" = "sign a tag with “%@”";
+/* %2$@ = SSH signature namespace */
+"sign data (%2$@) with “%1$@”" = "sign data (%2$@) with “%1$@”";
+
+/* Details */
+"Command" = "Command";
+"Folder" = "Folder";
+"Server" = "Server";
+"Remote" = "Remote";
+"Processes" = "Processes";
+"interactive session" = "interactive session";
+"(binary content, %d bytes)" = "(binary content, %d bytes)";
+"Could not read the content being signed." = "Could not read the content being signed.";
+
+/* Errors */
+"unnamed" = "unnamed";
+"The vault has no Ed25519 SSH keys." = "The vault has no Ed25519 SSH keys.";
+/* %1$@ = path of bw, %2$@ = system error */
+"Could not run %1$@: %2$@" = "Could not run %1$@: %2$@";
+"Could not unlock. Check the password. If it is correct, the local copy of bw is out of date: run “bw logout” and “bw login” in your terminal." = "Could not unlock. Check the password. If it is correct, the local copy of bw is out of date: run “bw logout” and “bw login” in your terminal.";
+"bw is not logged in. Run “bw login” in your terminal." = "bw is not logged in. Run “bw login” in your terminal.";
+"The saved keys file is damaged." = "The saved keys file is damaged.";

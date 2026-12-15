@@ -35,7 +35,7 @@ func sign(_ request: [UInt8], client: pid_t) -> [UInt8]? {
     guard let blob = r.string(), let data = r.string(), let name = Vault.shared.name(of: blob) else { return nil }
     let approval = describe(data: data, keyName: name, client: client)
     let approved = requestApproval(approval)
-    log("\(approved ? "aprobado" : "rechazado"): \(approval.title) desde \(approval.appName) (verificado: \(approval.verified.map { "\($0)" } ?? "n/a"))")
+    log("\(approved ? "aprobado" : "rechazado"): \(approval.logTitle) desde \(approval.appName) (verificado: \(approval.verified.map { "\($0)" } ?? "n/a"))")
     guard approved, let signature = Vault.shared.sign(data, with: blob) else { return nil }
     return [Msg.signResponse] + sshString(signature)
 }
@@ -70,6 +70,7 @@ func lockOnScreenLockAndSleep() {
 #if DEBUG
 if CommandLine.arguments.contains("--selftest-enclave") { exit(enclaveSelfTest() ? 0 : 1) }
 if CommandLine.arguments.contains("--selftest-hosts") { exit(hostsSelfTest() ? 0 : 1) }
+if CommandLine.arguments.contains("--selftest-l10n") { print(t("Remember for %@ until lock", "X")); exit(0) }
 #endif
 
 // Con --log (lo usa el LaunchAgent de /Library, que no puede escribir $HOME en el plist)
