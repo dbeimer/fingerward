@@ -47,3 +47,49 @@
 "Could not unlock. Check the password. If it is correct, the local copy of bw is out of date: run “bw logout” and “bw login” in your terminal." = "Could not unlock. Check the password. If it is correct, the local copy of bw is out of date: run “bw logout” and “bw login” in your terminal.";
 "bw is not logged in. Run “bw login” in your terminal." = "bw is not logged in. Run “bw login” in your terminal.";
 "The saved keys file is damaged." = "The saved keys file is damaged.";
+
+/* Setup window */
+"Set up Fingerward" = "Set up Fingerward";
+"Set Up Fingerward…" = "Set Up Fingerward…";
+"Lock Now" = "Lock Now";
+"SSH uses Fingerward" = "SSH uses Fingerward";
+"Copy" = "Copy";
+"Done" = "Done";
+"Bitwarden's SSH agent is on" = "Bitwarden's SSH agent is on";
+"Turn it off in Bitwarden → Settings → SSH agent, so nothing signs without Fingerward." = "Turn it off in Bitwarden → Settings → SSH agent, so nothing signs without Fingerward.";
+/* %@ = email */
+"Logged in as %@" = "Logged in as %@";
+"Terminal and signed commits" = "Terminal and signed commits";
+"Sign git commits (optional)" = "Sign git commits (optional)";
+/* %@ = key name */
+"Signing with %@" = "Signing with %@";
+"bw is not installed. Run “brew install bitwarden-cli” in your terminal." = "bw is not installed. Run “brew install bitwarden-cli” in your terminal.";
+"Fingerward checks each step again whenever you come back to this window." = "Fingerward checks each step again whenever you come back to this window.";
+/* %@ = file */
+"Add this at the top of %@:" = "Add this at the top of %@:";
+"A backup of the file is kept." = "A backup of the file is kept.";
+"Fingerward reads your keys through it. Install it and log in, in Terminal:" = "Fingerward reads your keys through it. Install it and log in, in Terminal:";
+"Log in to Bitwarden in Terminal:" = "Log in to Bitwarden in Terminal:";
+/* %@ = file, e.g. ~/.zshrc */
+"Add this to %@, then open a new terminal:" = "Add this to %@, then open a new terminal:";
+"Add this to your shell profile, then open a new terminal:" = "Add this to your shell profile, then open a new terminal:";
+"Your keys appear here after the first unlock. To unlock, run in Terminal:" = "Your keys appear here after the first unlock. To unlock, run in Terminal:";
+"Key:" = "Key:";
+"Changes your global git configuration." = "Changes your global git configuration.";
+"Copied" = "Copied";
+"Edit Automatically" = "Edit Automatically";
+
+/* SSH keys */
+"Setup" = "Setup";
+"SSH Keys" = "SSH Keys";
+"SSH Keys…" = "SSH Keys…";
+"The keys from your Bitwarden vault that Fingerward offers to ssh and git." = "The keys from your Bitwarden vault that Fingerward offers to ssh and git.";
+"Unlocked: keys are in memory until you lock your Mac." = "Unlocked: keys are in memory until you lock your Mac.";
+"Locked: the next signature asks for Touch ID or your master password." = "Locked: the next signature asks for Touch ID or your master password.";
+"To offer a key only to some servers, add a custom field “hosts” to its item in Bitwarden, e.g. github.com. Only Ed25519 keys without a passphrase are supported; other keys are skipped." = "To offer a key only to some servers, add a custom field “hosts” to its item in Bitwarden, e.g. github.com. Only Ed25519 keys without a passphrase are supported; other keys are skipped.";
+"Not used since Fingerward started" = "Not used since Fingerward started";
+/* %@ = relative time, e.g. “5 minutes ago” */
+"Used %@" = "Used %@";
+"Git signing" = "Git signing";
+"Any other server" = "Any other server";
+"Copy public key" = "Copy public key";

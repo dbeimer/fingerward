@@ -47,3 +47,49 @@
 "Could not unlock. Check the password. If it is correct, the local copy of bw is out of date: run “bw logout” and “bw login” in your terminal." = "No se pudo desbloquear. Revisa la contraseña. Si es correcta, la copia local de bw está desactualizada: ejecuta «bw logout» y «bw login» en tu terminal.";
 "bw is not logged in. Run “bw login” in your terminal." = "bw no tiene sesión iniciada. Ejecuta «bw login» en tu terminal.";
 "The saved keys file is damaged." = "Archivo de llaves guardadas dañado.";
+
+/* Ventana de configuración */
+"Set up Fingerward" = "Configurar Fingerward";
+"Set Up Fingerward…" = "Configurar Fingerward…";
+"Lock Now" = "Bloquear ahora";
+"SSH uses Fingerward" = "SSH usa Fingerward";
+"Copy" = "Copiar";
+"Done" = "Listo";
+"Bitwarden's SSH agent is on" = "El agente SSH de Bitwarden está activo";
+"Turn it off in Bitwarden → Settings → SSH agent, so nothing signs without Fingerward." = "Apágalo en Bitwarden → Ajustes → Agente SSH, para que nada firme sin pasar por Fingerward.";
+/* %@ = correo */
+"Logged in as %@" = "Sesión iniciada como %@";
+"Terminal and signed commits" = "Terminal y commits firmados";
+"Sign git commits (optional)" = "Firmar commits de git (opcional)";
+/* %@ = nombre de la llave */
+"Signing with %@" = "Firma con %@";
+"bw is not installed. Run “brew install bitwarden-cli” in your terminal." = "bw no está instalado. Ejecuta «brew install bitwarden-cli» en tu terminal.";
+"Fingerward checks each step again whenever you come back to this window." = "Fingerward vuelve a comprobar cada paso cuando regresas a esta ventana.";
+/* %@ = archivo */
+"Add this at the top of %@:" = "Añade esto al principio de %@:";
+"A backup of the file is kept." = "Se guarda una copia del archivo.";
+"Fingerward reads your keys through it. Install it and log in, in Terminal:" = "Fingerward lee tus llaves a través de él. Instálalo e inicia sesión en la terminal:";
+"Log in to Bitwarden in Terminal:" = "Inicia sesión en Bitwarden desde la terminal:";
+/* %@ = archivo, p. ej. ~/.zshrc */
+"Add this to %@, then open a new terminal:" = "Añade esto a %@ y abre una terminal nueva:";
+"Add this to your shell profile, then open a new terminal:" = "Añade esto al perfil de tu shell y abre una terminal nueva:";
+"Your keys appear here after the first unlock. To unlock, run in Terminal:" = "Tus llaves aparecen aquí tras el primer desbloqueo. Para desbloquear, ejecuta en la terminal:";
+"Key:" = "Llave:";
+"Changes your global git configuration." = "Cambia tu configuración global de git.";
+"Copied" = "Copiado";
+"Edit Automatically" = "Editar automáticamente";
+
+/* Llaves SSH */
+"Setup" = "Configuración";
+"SSH Keys" = "Llaves SSH";
+"SSH Keys…" = "Llaves SSH…";
+"The keys from your Bitwarden vault that Fingerward offers to ssh and git." = "Las llaves de tu vault de Bitwarden que Fingerward ofrece a ssh y git.";
+"Unlocked: keys are in memory until you lock your Mac." = "Desbloqueado: las llaves están en memoria hasta que bloquees tu Mac.";
+"Locked: the next signature asks for Touch ID or your master password." = "Bloqueado: la próxima firma pedirá Touch ID o tu contraseña maestra.";
+"To offer a key only to some servers, add a custom field “hosts” to its item in Bitwarden, e.g. github.com. Only Ed25519 keys without a passphrase are supported; other keys are skipped." = "Para ofrecer una llave solo a algunos servidores, añade un campo personalizado «hosts» a su elemento en Bitwarden, p. ej. github.com. Solo se admiten llaves Ed25519 sin passphrase; las demás se omiten.";
+"Not used since Fingerward started" = "Sin usar desde que arrancó Fingerward";
+/* %@ = tiempo relativo, p. ej. «hace 5 minutos» */
+"Used %@" = "Usada %@";
+"Git signing" = "Firma de git";
+"Any other server" = "Cualquier otro servidor";
+"Copy public key" = "Copiar llave pública";

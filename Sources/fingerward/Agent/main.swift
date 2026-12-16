@@ -70,6 +70,7 @@ func lockOnScreenLockAndSleep() {
 #if DEBUG
 if CommandLine.arguments.contains("--selftest-enclave") { exit(enclaveSelfTest() ? 0 : 1) }
 if CommandLine.arguments.contains("--selftest-hosts") { exit(hostsSelfTest() ? 0 : 1) }
+if CommandLine.arguments.contains("--selftest-setup") { exit(setupSelfTest() ? 0 : 1) }
 if CommandLine.arguments.contains("--selftest-l10n") { print(t("Remember for %@ until lock", "X")); exit(0) }
 #endif
 
@@ -84,4 +85,14 @@ let app = NSApplication.shared
 app.setActivationPolicy(.accessory) // sin icono en el Dock
 startServer()
 lockOnScreenLockAndSleep()
+let statusMenu = StatusMenu()
+var firstRun = !sshConfigured() // mientras ssh no use Fingerward, el agente no sirve: se abre la configuración
+#if DEBUG
+if env["FINGERWARD_TEST_KEYS"] != nil { firstRun = false } // test.sh
+if let tab = env["FINGERWARD_TEST_SETUP_TAB"].flatMap(Int.init) { // capturas
+    firstRun = false
+    DispatchQueue.main.asyncAfter(deadline: .now() + 2) { SetupWindow.show(tab: tab) } // tras la firma de prueba
+}
+#endif
+if firstRun { DispatchQueue.main.async { SetupWindow.show() } }
 app.run()
