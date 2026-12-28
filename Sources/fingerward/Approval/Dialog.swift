@@ -15,7 +15,12 @@ func requestApproval(_ approval: Approval) -> Bool {
     if let answer = env["FINGERWARD_TEST_APPROVE"] { return answer == "1" }
     #endif
     approvalLock.lock(); defer { approvalLock.unlock() } // una ventana a la vez
-    if Vault.shared.isRemembered(approval.rememberKey) { return true }
+    let who = "\(approval.logTitle) desde \(approval.appName) [\(approval.processes)]"
+    guard let reason = Vault.shared.whyNotRemembered(approval.rememberKey) else {
+        log("sin preguntar: \(who): aprobación recordada")
+        return true
+    }
+    log("se pregunta: \(who): \(reason)")
 
     let done = DispatchSemaphore(value: 0)
     var approved = false
@@ -29,6 +34,7 @@ func requestApproval(_ approval: Approval) -> Bool {
     }
     done.wait()
     if approved, remember { Vault.shared.remember(approval.rememberKey) }
+    log("casilla de recordar \(remember ? "marcada" : "sin marcar")\(approved && remember ? ": no se volverá a preguntar hasta el bloqueo" : "")")
     return approved
 }
 
@@ -273,13 +279,20 @@ func bringToFront(_ window: NSWindow) {
     window.orderFrontRegardless()
 }
 
+/// La ventana suele salir sin foco (Fingerward corre en segundo plano). Sin esto, el primer clic en
+/// "Recordar" solo le daba el foco y la casilla quedaba sin marcar. Por lo mismo la ventana se mueve
+/// solo desde arriba y no desde todo el fondo: el texto de la casilla contaba como fondo.
+private final class FirstClickHostingView: NSHostingView<ApprovalView> {
+    override func acceptsFirstMouse(for _: NSEvent?) -> Bool { true }
+}
+
 final class ApprovalWindow: NSObject, NSWindowDelegate {
-    private static var current: ApprovalWindow?
+    fileprivate static var current: ApprovalWindow?
     private static let timeout: TimeInterval = 120
 
-    private let model: ApprovalModel
+    fileprivate let model: ApprovalModel
     private let completion: (Bool, Bool) -> Void
-    private let panel: NSPanel
+    fileprivate let panel: NSPanel
     private var timer: Timer?
     private var finished = false
 
@@ -300,7 +313,6 @@ final class ApprovalWindow: NSObject, NSWindowDelegate {
         for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
             panel.standardWindowButton(button)?.isHidden = true
         }
-        panel.isMovableByWindowBackground = true
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.level = .floating
@@ -308,9 +320,10 @@ final class ApprovalWindow: NSObject, NSWindowDelegate {
         panel.isReleasedWhenClosed = false
         panel.delegate = self
 
-        let hosting = NSHostingController(rootView: ApprovalView(model: model))
-        hosting.sizingOptions = [.preferredContentSize] // la ventana crece al desplegar el detalle
-        panel.contentViewController = hosting
+        // La ventana sigue el tamaño del contenido: crece al desplegar el detalle.
+        let hosting = FirstClickHostingView(rootView: ApprovalView(model: model))
+        panel.contentView = hosting
+        panel.setContentSize(hosting.fittingSize)
 
         model.reject = { [weak self] in self?.finish(false) }
         model.unlock = { [weak self] in self?.unlock() }
@@ -329,6 +342,9 @@ final class ApprovalWindow: NSObject, NSWindowDelegate {
     }
 
     private func startTouchID() {
+        #if DEBUG
+        if env["FINGERWARD_TEST_NO_BIOMETRY"] != nil { return } // solo test.sh
+        #endif
         // Con biometría el sensor se muestra dentro de la ventana.
         // Sin ella (tapa cerrada) macOS pide la contraseña del Mac en su propio diálogo.
         let context = model.context
@@ -401,7 +417,7 @@ final class ApprovalWindow: NSObject, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) { finish(false) }
 
-    private func finish(_ approved: Bool) {
+    fileprivate func finish(_ approved: Bool) {
         guard !finished else { return }
         finished = true
         timer?.invalidate()
@@ -412,3 +428,83 @@ final class ApprovalWindow: NSObject, NSWindowDelegate {
         completion(approved, model.remember)
     }
 }
+
+#if DEBUG
+/// test.sh: "recordar hasta bloquear" con la ventana real. Fingerward corre en segundo plano, así que
+/// el primer clic en la casilla llega con la ventana sin foco: tiene que marcarla igual.
+/// El clic es un evento sintético y Touch ID se simula con finish(true).
+func rememberSelfTest() -> Never {
+    let app = NSApplication.shared
+    app.setActivationPolicy(.accessory)
+    func check(_ ok: Bool, _ what: String) { if !ok { log("selftest-remember: \(what)"); exit(1) } }
+    func approval(_ app: String, _ action: Action) -> Approval {
+        Approval(appName: "Python", appPath: app, action: action, keyName: "ssh github",
+                 symbol: "terminal.fill", summary: "push", verified: nil, body: "", processes: "ssh ← git ← Python")
+    }
+    /// Pide aprobación; si sale la ventana, la contesta (con o sin clic en la casilla). Devuelve si salió.
+    func ask(_ approval: Approval, tick: Bool) -> Bool {
+        var asked = false
+        let answered = DispatchSemaphore(value: 0)
+        Thread.detachNewThread { check(requestApproval(approval), "no aprobó"); answered.signal() }
+        for _ in 0..<20 where !asked { // 2 s
+            if answered.wait(timeout: .now() + 0.1) == .success { return false }
+            asked = DispatchQueue.main.sync { ApprovalWindow.current != nil }
+        }
+        check(asked, "ni ventana ni respuesta")
+        Thread.sleep(forTimeInterval: 0.5) // layout
+        if tick { DispatchQueue.main.sync { ApprovalWindow.current!.clickRemember() } }
+        Thread.sleep(forTimeInterval: 0.2)
+        DispatchQueue.main.sync { ApprovalWindow.current!.finish(true) }
+        answered.wait()
+        return true
+    }
+    Thread.detachNewThread {
+        let python = "/opt/Python.app"
+        check(ask(approval(python, .useKey), tick: false), "la primera vez no preguntó")
+        check(ask(approval(python, .useKey), tick: true), "sin marcar la casilla no volvió a preguntar")
+        check(!ask(approval(python, .useKey), tick: false), "con la casilla marcada volvió a preguntar")
+        check(!ask(approval(python, .signCommit), tick: false), "volvió a preguntar al firmar un commit con la misma llave")
+        check(ask(approval("/opt/Otra.app", .useKey), tick: false), "otra app heredó la aprobación")
+        let grows = DispatchSemaphore(value: 0)
+        Thread.detachNewThread { _ = requestApproval(approval("/opt/Otra.app", .useKey)); grows.signal() }
+        Thread.sleep(forTimeInterval: 0.6)
+        let before = DispatchQueue.main.sync { ApprovalWindow.current!.panel.frame.height }
+        DispatchQueue.main.sync { ApprovalWindow.current!.model.expanded = true }
+        Thread.sleep(forTimeInterval: 0.5)
+        let after = DispatchQueue.main.sync { ApprovalWindow.current!.panel.frame.height }
+        DispatchQueue.main.sync { ApprovalWindow.current!.finish(false) }
+        grows.wait()
+        check(before > 200 && after > before + 100, "la ventana no crece al desplegar el detalle (\(before) → \(after))")
+        Vault.shared.lockVault()
+        check(Vault.shared.whyNotRemembered(approval(python, .useKey).rememberKey) != nil, "el bloqueo no olvidó la aprobación")
+        exit(0)
+    }
+    app.run()
+    exit(1)
+}
+
+extension ApprovalWindow {
+    /// Clic en la casilla con la ventana sin foco, como llega cuando se está usando otra app.
+    fileprivate func clickRemember() {
+        func find(_ view: NSView) -> NSButton? {
+            if let button = view as? NSButton, button.bounds.width > 0 { return button }
+            return view.subviews.lazy.compactMap(find).first
+        }
+        NSApp.deactivate()
+        panel.resignKey()
+        guard let box = find(panel.contentView!) else { log("selftest-remember: no hay casilla"); exit(1) }
+        let point = box.convert(NSPoint(x: 8, y: box.bounds.midY), to: nil)
+        // Un evento sintético no pasa por el filtro del primer clic ni por el arrastre de macOS: se comprueban aparte.
+        let hit = panel.contentView!.hitTest(point)
+        guard hit?.acceptsFirstMouse(for: nil) == true, !panel.isMovableByWindowBackground else {
+            log("selftest-remember: el primer clic no llega a la casilla"); exit(1)
+        }
+        func event(_ type: NSEvent.EventType) -> NSEvent {
+            NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                               windowNumber: panel.windowNumber, context: nil, eventNumber: 1, clickCount: 1, pressure: 1)!
+        }
+        NSApp.postEvent(event(.leftMouseUp), atStart: false)
+        panel.sendEvent(event(.leftMouseDown))
+    }
+}
+#endif

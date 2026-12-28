@@ -76,4 +76,11 @@ for f in Sources/fingerward/Localization/*.lproj/Localizable.strings; do
     || fail "$f no tiene las mismas claves que en.lproj"
 done
 
-echo "OK: configuración, idioma del sistema y FINGERWARD_LANG, llaves por servidor, Secure Enclave guarda y recupera llaves, lista llaves, firma Ed25519 válida, commit de git firmado con contenido verificado, rechazo bloquea"
+# 7. "Recordar hasta bloquear": con la ventana real, marcada la casilla no se vuelve a preguntar.
+HOME="$tmp" FINGERWARD_TEST_KEYS="$tmp/llave-prueba.priv" FINGERWARD_TEST_NO_BIOMETRY=1 \
+  "$bin" --selftest-remember 2>"$tmp/log" || fail "no respeta «recordar hasta bloquear»"
+grep -q "se pregunta: usar la llave «ssh github» desde Python \[ssh ← git ← Python\]: nada recordado" "$tmp/log" \
+  || fail "no registra por qué se pregunta"
+grep -q "sin preguntar: .*aprobación recordada" "$tmp/log" || fail "no registra el uso de la aprobación recordada"
+
+echo "OK: recordar hasta bloquear, configuración, idioma del sistema y FINGERWARD_LANG, llaves por servidor, Secure Enclave guarda y recupera llaves, lista llaves, firma Ed25519 válida, commit de git firmado con contenido verificado, rechazo bloquea"

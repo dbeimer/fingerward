@@ -53,6 +53,7 @@ struct Approval {
     let summary: String      // una línea: "push · github.com · user/repo.git"
     let verified: Bool?      // nil = no aplica, false = no se pudo comprobar el contenido
     let body: String         // detalle completo para el área de texto
+    let processes: String    // "ssh ← git ← zsh ← Python", para el log
 
     var logTitle: String { "\(action.logText) «\(keyName)»" }
     var touchIDReason: String { action.reason(keyName: keyName) }
@@ -212,7 +213,7 @@ func describe(data: [UInt8], keyName: String, client: pid_t) -> Approval {
         ("Processes", chain),
     ])
     return Approval(appName: app.name, appPath: app.path, action: .useKey, keyName: keyName,
-                    symbol: symbol, summary: summary, verified: nil, body: body)
+                    symbol: symbol, summary: summary, verified: nil, body: body, processes: chain)
 }
 
 /// "Etiqueta:  valor" por línea, con las etiquetas traducidas y los valores alineados.
@@ -263,5 +264,5 @@ private func describeSignature(_ data: [UInt8], keyName: String, client: pid_t,
     let body = rows([("Folder", folder), ("Processes", chain)]) + "\n\n"
         + (content ?? t("Could not read the content being signed.") + "\nHash \(hashAlgorithm): \(Data(expectedHash).base64EncodedString())")
     return Approval(appName: app.name, appPath: app.path, action: action, keyName: keyName,
-                    symbol: "signature", summary: summary, verified: content != nil, body: body)
+                    symbol: "signature", summary: summary, verified: content != nil, body: body, processes: chain)
 }
