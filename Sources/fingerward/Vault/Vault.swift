@@ -63,12 +63,23 @@ final class Vault {
 
     func lastUse(of blob: [UInt8]) -> Date? { lock.withLock { lastUsed[blob] } }
 
-    func isRemembered(_ key: String) -> Bool { lock.withLock { !unlockedKeys.isEmpty && remembered.contains(key) } }
+    /// nil = la aprobación está recordada; si no, el motivo por el que hay que preguntar, para el log.
+    func whyNotRemembered(_ key: String) -> String? {
+        lock.withLock {
+            if unlockedKeys.isEmpty { return "vault bloqueado" }
+            if remembered.contains(key) { return nil }
+            return remembered.isEmpty ? "nada recordado desde el último bloqueo"
+                : "no recordada para «\(key)»; recordadas: \(remembered.sorted().joined(separator: ", "))"
+        }
+    }
     func remember(_ key: String) { lock.withLock { _ = remembered.insert(key) } }
 
     func lockVault() {
-        lock.withLock { unlockedKeys = []; remembered = [] }
-        log("vault bloqueado")
+        let forgotten = lock.withLock {
+            defer { unlockedKeys = []; remembered = [] }
+            return remembered.count
+        }
+        log("vault bloqueado; aprobaciones recordadas que se olvidan: \(forgotten)")
     }
 
     /// Desbloquea con `bw`, copia las llaves SSH a memoria y vuelve a bloquear `bw`.

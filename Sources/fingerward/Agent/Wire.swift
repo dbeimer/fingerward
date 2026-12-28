@@ -86,5 +86,7 @@ struct Reader {
 }
 
 func log(_ message: String) {
-    FileHandle.standardError.write(Data("[fingerward] \(message)\n".utf8))
+    let time = Date().formatted(Date.ISO8601FormatStyle(timeZone: .current))
+    let line = message.replacingOccurrences(of: "\n", with: " ") // los nombres de proceso vienen de fuera: una entrada, una línea
+    FileHandle.standardError.write(Data("\(time) [fingerward] \(line)\n".utf8))
 }

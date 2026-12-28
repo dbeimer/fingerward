@@ -32,7 +32,11 @@ func handle(_ client: Int32) {
 
 func sign(_ request: [UInt8], client: pid_t) -> [UInt8]? {
     var r = Reader(bytes: request, pos: 1)
-    guard let blob = r.string(), let data = r.string(), let name = Vault.shared.name(of: blob) else { return nil }
+    guard let blob = r.string(), let data = r.string() else { return nil }
+    guard let name = Vault.shared.name(of: blob) else {
+        log("firma rechazada sin preguntar: llave que no está en el vault [\(processChain(client))]")
+        return nil
+    }
     let approval = describe(data: data, keyName: name, client: client)
     let approved = requestApproval(approval)
     log("\(approved ? "aprobado" : "rechazado"): \(approval.logTitle) desde \(approval.appName) (verificado: \(approval.verified.map { "\($0)" } ?? "n/a"))")
@@ -71,6 +75,7 @@ func lockOnScreenLockAndSleep() {
 if CommandLine.arguments.contains("--selftest-enclave") { exit(enclaveSelfTest() ? 0 : 1) }
 if CommandLine.arguments.contains("--selftest-hosts") { exit(hostsSelfTest() ? 0 : 1) }
 if CommandLine.arguments.contains("--selftest-setup") { exit(setupSelfTest() ? 0 : 1) }
+if CommandLine.arguments.contains("--selftest-remember") { rememberSelfTest() }
 if CommandLine.arguments.contains("--selftest-l10n") { print(t("Remember for %@ until lock", "X")); exit(0) }
 #endif
 
